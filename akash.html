@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Resume Screener - HR Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans antialiased">
+  <header class="border-b border-slate-800 bg-slate-950/80 backdrop-blur sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="bg-indigo-600 p-2 rounded-lg text-white shadow-md">
+          <i class="fa-solid fa-file-contract text-lg"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-base md:text-lg leading-tight">Resume Ranker AI</h1>
+          <p class="text-xs text-slate-400">Applicant Screening & Match Score Evaluation</p>
+        </div>
+      </div>
+      
+      <div class="flex items-center gap-2">
+        <button onclick="exportToCSV()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs md:text-sm font-medium px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+          <i class="fa-solid fa-download"></i> <span class="hidden sm:inline">Export CSV</span>
+        </button>
+        <button onclick="openModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs md:text-sm font-medium px-4 py-2 rounded-lg transition flex items-center gap-1.5 shadow-md">
+          <i class="fa-solid fa-user-plus"></i> Add Applicant
+        </button>
+      </div>
+    </div>
+  </header>
+  <main class="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <aside class="space-y-6">
+
+      <div class="bg-slate-800/70 border border-slate-700/80 rounded-xl p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-700/60 pb-3">
+          <h2 class="font-semibold text-sm uppercase tracking-wider text-indigo-400 flex items-center gap-2">
+            <i class="fa-solid fa-briefcase"></i> Role Specification
+          </h2>
+          <span class="text-[10px] bg-slate-700 text-slate-300 px-2 py-0.5 rounded">Active Job</span>
+        </div>
+
+        <div>
+          <label for="jobTitle" class="text-xs font-medium text-slate-300 block mb-1">Target Position</label>
+          <input type="text" id="jobTitle" value="Senior Full Stack Engineer" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+        </div>
+
+        <div>
+          <label for="targetSkills" class="text-xs font-medium text-slate-300 block mb-1">Required Skills (Comma-separated)</label>
+          <input type="text" id="targetSkills" value="React, Node.js, Python, AWS, TypeScript" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500" onchange="runEvaluation()">
+        </div>
+
+        <div>
+          <label for="targetExp" class="text-xs font-medium text-slate-300 block mb-1">Target Minimum Experience (Years)</label>
+          <input type="number" id="targetExp" value="5" min="0" max="25" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500" onchange="runEvaluation()">
+        </div>
+      </div>
+
+      <div class="bg-slate-800/70 border border-slate-700/80 rounded-xl p-5 shadow-sm space-y-4">
+        <h2 class="font-semibold text-sm uppercase tracking-wider text-indigo-400 border-b border-slate-700/60 pb-3 flex items-center gap-2">
+          <i class="fa-solid fa-sliders"></i> Ranking Weightage
+        </h2>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Skill Alignment Score</span>
+            <span id="skillWeightVal" class="text-indigo-400 font-semibold">60%</span>
+          </div>
+          <input type="range" id="skillWeight" min="10" max="80" value="60" class="w-full accent-indigo-500 cursor-pointer" oninput="handleSliderChange()">
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Experience Ratio</span>
+            <span id="expWeightVal" class="text-indigo-400 font-semibold">30%</span>
+          </div>
+          <input type="range" id="expWeight" min="10" max="80" value="30" class="w-full accent-indigo-500 cursor-pointer" oninput="handleSliderChange()">
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Education Weight</span>
+            <span id="eduWeightVal" class="text-indigo-400 font-semibold">10%</span>
+          </div>
+          <input type="range" id="eduWeight" min="0" max="40" value="10" class="w-full accent-indigo-500 cursor-pointer" oninput="handleSliderChange()">
+        </div>
+      </div>
+
+    </aside>
+
+
+    <section class="lg:col-span-2 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-800/40 p-3 rounded-xl border border-slate-800">
+        <div class="flex items-center gap-2">
+          <h2 class="font-bold text-lg">Ranked Applicants</h2>
+          <span id="candidateCount" class="text-xs bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full border border-indigo-500/30">0</span>
+        </div>
+        
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-xs text-slate-500"></i>
+          <input type="text" id="searchBar" placeholder="Search applicant..." onkeyup="runEvaluation()" class="bg-slate-900 border border-slate-700 text-xs pl-8 pr-3 py-1.5 rounded-lg w-full sm:w-56 focus:outline-none focus:border-indigo-500">
+        </div>
+      </div>
+
+      <div id="candidateList" class="space-y-3">
+        
+      </div>
+    </section>
+
+  </main>
+
+ 
+  <div id="resumeModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-lg w-full p-6 space-y-4 shadow-2xl relative">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base font-bold flex items-center gap-2"><i class="fa-solid fa-user-plus text-indigo-400"></i> Upload / Paste Resume</h3>
+        <button onclick="closeModal()" class="text-slate-500 hover:text-slate-300"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div>
+        <label for="newCandidateName" class="text-xs text-slate-300 block mb-1">Full Name *</label>
+        <input type="text" id="newCandidateName" placeholder="e.g. Rahul Sharma" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="newCandidateExp" class="text-xs text-slate-300 block mb-1">Total Experience (Yrs)</label>
+          <input type="number" id="newCandidateExp" placeholder="e.g. 4" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+        </div>
+        <div>
+          <label for="newCandidateStatus" class="text-xs text-slate-300 block mb-1">Initial Status</label>
+          <select id="newCandidateStatus" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
+            <option value="Under Review">Under Review</option>
+            <option value="Shortlisted">Shortlisted</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label for="newCandidateSkills" class="text-xs text-slate-300 block mb-1">Paste Resume Text / Extracted Skills *</label>
+        <textarea id="newCandidateSkills" rows="4" placeholder="Paste full resume text or comma-separated skills..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"></textarea>
+      </div>
+
+      <div class="flex justify-end gap-3 pt-2">
+        <button onclick="closeModal()" class="px-4 py-2 text-xs text-slate-400 hover:text-white transition">Cancel</button>
+        <button onclick="handleAddCandidate()" class="px-4 py-2 text-xs bg-indigo-600 hover:bg-indigo-500 rounded-lg text-white font-medium transition shadow-sm">Evaluate & Insert</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+   
+    let candidateStore = [
+      { id: 101, name: "Sarah Chen", exp: 7, skills: ["React", "Node.js", "Python", "AWS", "TypeScript"], eduScore: 90, status: "Shortlisted" },
+      { id: 102, name: "Alex Rivera", exp: 4, skills: ["Python", "AWS", "SQL", "Docker"], eduScore: 85, status: "Under Review" },
+      { id: 103, name: "Marcus Vance", exp: 3, skills: ["React", "TypeScript", "CSS", "HTML"], eduScore: 70, status: "Under Review" },
+      { id: 104, name: "Elena Rostova", exp: 6, skills: ["Docker", "Kubernetes", "AWS", "CI/CD", "Python"], eduScore: 95, status: "Shortlisted" }
+    ];
+
+    
+    function handleSliderChange() {
+      document.getElementById('skillWeightVal').innerText = document.getElementById('skillWeight').value + '%';
+      document.getElementById('expWeightVal').innerText = document.getElementById('expWeight').value + '%';
+      document.getElementById('eduWeightVal').innerText = document.getElementById('eduWeight').value + '%';
+      runEvaluation();
+    }
+
+    function openModal() {
+      document.getElementById('resumeModal').classList.remove('hidden');
+      document.getElementById('resumeModal').classList.add('flex');
+    }
+
+    function closeModal() {
+      document.getElementById('resumeModal').classList.add('hidden');
+      document.getElementById('resumeModal').classList.remove('flex');
+    }
+
+   
+    function calculateCandidateMatch(profile) {
+      const targetSkillInput = document.getElementById('targetSkills').value;
+      const targetExpInput = parseInt(document.getElementById('targetExp').value) || 1;
+
+      const requiredSkillsList = targetSkillInput
+        .split(',')
+        .map(s => s.trim().toLowerCase())
+        .filter(Boolean);
+
+      const skillWeightVal = parseInt(document.getElementById('skillWeight').value) / 100;
+      const expWeightVal = parseInt(document.getElementById('expWeight').value) / 100;
+      const eduWeightVal = parseInt(document.getElementById('eduWeight').value) / 100;
+
+     
+      let matchedCount = 0;
+      profile.skills.forEach(skill => {
+        if (requiredSkillsList.includes(skill.toLowerCase())) {
+          matchedCount++;
+        }
+      });
+
+      const skillScoreRatio = requiredSkillsList.length > 0 
+        ? (matchedCount / requiredSkillsList.length) * 100 
+        : 50;
+
+     
+      const expScoreRatio = Math.min((profile.exp / targetExpInput) * 100, 100);
+
+      //
+      const finalCompositeScore = (skillScoreRatio * skillWeightVal) + 
+          (expScoreRatio * expWeightVal) + 
+                                  (profile.eduScore * eduWeightVal);
+
+      return {
+        score: Math.round(finalCompositeScore),
+        matched: matchedCount,
+        totalReq: requiredSkillsList.length
+      };
+    }
+
+    
+    function runEvaluation() {
+      const container = document.getElementById('candidateList');
+      const searchQuery = document.getElementById('searchBar').value.toLowerCase().trim();
+      container.innerHTML = '';
+
+      
+      const processed = candidateStore
+        .map(cand => ({ ...cand, metrics: calculateCandidateMatch(cand) }))
+        .filter(cand => cand.name.toLowerCase().includes(searchQuery))
+        .sort((a, b) => b.metrics.score - a.metrics.score);
+
+      document.getElementById('candidateCount').innerText = processed.length;
+
+      if(processed.length === 0) {
+        container.innerHTML = `
+          <div class="bg-slate-800/40 border border-slate-800 rounded-xl p-8 text-center text-slate-400 text-xs">
+            No applicants found matching the search criteria.
+          </div>`;
+        return;
+      }
+
+      processed.forEach((candidate, index) => {
+        let badgeColor = "bg-rose-500/20 text-rose-400 border-rose-500/30";
+        if (candidate.metrics.score >= 80) {
+          badgeColor = "bg-emerald-500/20 text-emerald-400 border-emerald-500/30";
+        } else if (candidate.metrics.score >= 60) {
+          badgeColor = "bg-amber-500/20 text-amber-400 border-amber-500/30";
+        }
+
+        const item = document.createElement('div');
+        item.className = "bg-slate-800/70 border border-slate-700/60 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 transition hover:border-slate-600";
+        item.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="bg-slate-900 border border-slate-700 text-slate-300 text-xs font-bold w-8 h-8 rounded-lg flex items-center justify-center shrink-0">
+              #${index + 1}
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="font-semibold text-sm text-slate-100">${candidate.name}</h3>
+                <span class="text-[10px] px-2 py-0.5 rounded border ${badgeColor}">${candidate.status}</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">
+                ${candidate.exp} Years Exp • Matched ${candidate.metrics.matched} of ${candidate.metrics.totalReq} Required Skills
+              </p>
+              <div class="flex flex-wrap gap-1 mt-2">
+                ${candidate.skills.map(s => `<span class="bg-slate-900 text-slate-300 border border-slate-700/80 text-[10px] px-2 py-0.5 rounded">${s}</span>`).join('')}
+              </div>
+            </div>
+          </div>
+          
+          <div class="flex md:flex-col items-center md:items-end justify-between border-t md:border-0 border-slate-700/50 pt-2 md:pt-0">
+            <span class="text-2xl font-black text-indigo-400">${candidate.metrics.score}%</span>
+            <span class="text-[9px] text-slate-400 uppercase tracking-widest font-semibold">Match Score</span>
+          </div>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+  
+    function handleAddCandidate() {
+      const name = document.getElementById('newCandidateName').value.trim();
+      const exp = parseInt(document.getElementById('newCandidateExp').value) || 0;
+      const status = document.getElementById('newCandidateStatus').value;
+      const rawText = document.getElementById('newCandidateSkills').value;
+
+      if (!name || !rawText) {
+        alert("Please enter Name and Skills/Resume text.");
+        return;
+      }
+
+     
+      const parsedSkills = rawText
+        .split(/[,|\n\s]+/)
+        .map(s => s.trim())
+        .filter(s => s.length > 1);
+
+      candidateStore.push({
+        id: Date.now(),
+        name: name,
+        exp: exp,
+        skills: [...new Set(parsedSkills)],
+        eduScore: 75,
+        status: status
+      });
+
+      
+      document.getElementById('newCandidateName').value = '';
+      document.getElementById('newCandidateExp').value = '';
+      document.getElementById('newCandidateSkills').value = '';
+
+      closeModal();
+      runEvaluation();
+    }
+
+   
+    function exportToCSV() {
+      let csv = "Rank,Name,Experience_Yrs,Match_Score,Status\n";
+      const targetSkillInput = document.getElementById('targetSkills').value;
+      
+      const ranked = candidateStore
+        .map(cand => ({ ...cand, metrics: calculateCandidateMatch(cand) }))
+        .sort((a, b) => b.metrics.score - a.metrics.score);
+
+      ranked.forEach((c, idx) => {
+        csv += `${idx + 1},"${c.name}",${c.exp},${c.metrics.score}%,${c.status}\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.setAttribute('href', url);
+      a.setAttribute('download', 'Candidate_Rankings.csv');
+      a.click();
+    }
+
+  
+    document.addEventListener("DOMContentLoaded", () => {
+      runEvaluation();
+    });
+  </script>
+</body>
+</html>
